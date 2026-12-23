@@ -2,105 +2,501 @@
 <html lang="uz">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Mini App O'yin</title>
-    <!-- Telegram Web App kutubxonasi -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: var(--tg-theme-bg-color, #1c1c1e);
-            color: var(--tg-theme-text-color, #ffffff);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            user-select: none;
-            overflow: hidden;
-        }
-        #user-info {
-            font-size: 18px;
-            margin-bottom: 10px;
-            opacity: 0.9;
-        }
-        #score-board {
-            font-size: 48px;
-            font-weight: bold;
-            margin-bottom: 30px;
-        }
-        #coin {
-            width: 200px;
-            height: 200px;
-            border-radius: 50%;
-            background: radial-gradient(circle, #ffd700, #ff8c00);
-            border: 8px solid #fff3b0;
-            box-shadow: 0 10px 30px rgba(255, 165, 0, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 60px;
-            cursor: pointer;
-            transition: transform 0.08s ease;
-        }
-        #coin:active {
-            transform: scale(0.92);
-        }
-        #save-btn {
-            margin-top: 40px;
-            padding: 12px 30px;
-            font-size: 16px;
-            font-weight: bold;
-            border: none;
-            border-radius: 12px;
-            background-color: var(--tg-theme-button-color, #007aff);
-            color: var(--tg-theme-button-text-color, #ffffff);
-            cursor: pointer;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BakalPrint 3D — Maxsus Bakal Dizayn Studiyasi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Maxsus stillar -->
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="font-sans antialiased h-[100dvh] lg:min-h-screen flex flex-col overflow-hidden lg:overflow-x-hidden">
 
-    <div id="user-info">Yuklanmoqda...</div>
-    <div id="score-board">0</div>
-    <div id="coin">🪙</div>
-    <button id="save-btn">Natijani botga yuborish</button>
+    <!-- HEADER -->
+    <header class="shrink-0 z-40 bg-white/90 backdrop-blur-md border-b border-stone-200/80">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+            <!-- Logo -->
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-studio-dark text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="coffee" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-sm sm:text-lg tracking-tight leading-none">BakalPrint <span class="text-studio-accent">3D</span></h1>
+                    <p class="text-[11px] text-stone-500 font-medium hidden sm:block">Maxsus bakal dizayn studiyasi</p>
+                </div>
+            </div>
 
-    <script>
-        const tg = window.Telegram.WebApp;
-        tg.ready();
-        tg.expand(); // O'yinni to'liq ekranga yoyish
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-1.5 sm:gap-3">
+                <button onclick="openAdminModal()" class="relative flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-semibold transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Admin panel</span>
+                    <span id="admin-badge" class="px-1.5 py-0.5 text-[10px] font-bold bg-studio-accent text-white rounded-full">0</span>
+                </button>
+                <button onclick="openOrderModal()" class="flex items-center gap-1.5 px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl bg-studio-accent hover:bg-[#c94b28] text-white text-xs sm:text-sm font-bold shadow-md shadow-orange-500/20 transition active:scale-95">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    <span>Buyurtma</span>
+                </button>
+            </div>
+        </div>
+    </header>
 
-        // Foydalanuvchi ismini chiqarish
-        const user = tg.initDataUnsafe?.user;
-        const userInfo = document.getElementById('user-info');
-        if (user) {
-            userInfo.innerText = `Salom, ${user.first_name}!`;
-        } else {
-            userInfo.innerText = "Salom, O'yinchi!";
-        }
+    <!-- MAIN WORKSPACE: Telefonda Split Screen (46% / 54%), Kompyuterda 12-ustunli Grid -->
+    <main class="flex-1 flex flex-col lg:grid lg:grid-cols-12 lg:gap-6 lg:max-w-7xl lg:w-full lg:mx-auto lg:px-6 lg:py-6 overflow-hidden lg:overflow-visible min-h-0">
 
-        // O'yin mantig'i
-        let score = 0;
-        const scoreBoard = document.getElementById('score-board');
-        const coin = document.getElementById('coin');
-        const saveBtn = document.getElementById('save-btn');
+        <!-- LEFT / TOP: 3D STUDIO PREVIEW (Telefonda ekranning 46% qismi) -->
+        <section class="relative h-[45%] lg:h-auto lg:col-span-7 flex flex-col gap-3 shrink-0 lg:shrink">
+            <div class="relative w-full h-full lg:h-[580px] lg:rounded-3xl overflow-hidden bg-gradient-to-b from-[#EAE7E0] via-[#F5F3EE] to-[#DFDCD3] lg:border lg:border-stone-200/80 shadow-inner">
+                <!-- 3D Canvas -->
+                <div id="canvas-container"></div>
 
-        coin.addEventListener('click', () => {
-            score++;
-            scoreBoard.innerText = score;
-            // Telefonni yengil tebratish (Haptic Feedback)
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.impactOccurred('light');
-            }
-        });
+                <!-- Top-left info badge -->
+                <div class="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <div class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/85 backdrop-blur-md shadow-sm border border-white flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="preview-mug-name" class="text-[11px] sm:text-xs font-bold text-stone-800">Klassik oq keramika</span>
+                    </div>
+                    <div id="preview-mug-price" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-studio-dark text-white text-[11px] sm:text-xs font-bold shadow-sm">
+                        45 000 so'm
+                    </div>
+                </div>
 
-        // Natijani botga qaytarib yuborish
-        saveBtn.addEventListener('click', () => {
-            tg.sendData(JSON.stringify({ score: score }));
-            tg.close();
-        });
-    </script>
+                <!-- Bottom interactive controls -->
+                <div class="absolute bottom-5 lg:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 sm:gap-1.5 bg-white/85 backdrop-blur-md px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-2xl shadow-lg border border-white/80">
+                    <button id="btn-autorotate" onclick="toggleAutoRotate()" title="Avto-aylantirish" class="flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-stone-900 text-white transition">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Aylantirish</span>
+                    </button>
+                    <button onclick="resetCamera()" title="Boshlang'ich holat" class="flex items-center gap-1 px-2 py-1 sm:py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-stone-200/70 transition">
+                        <i data-lucide="focus" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <div class="w-px h-4 bg-stone-300 mx-0.5"></div>
+                    <button onclick="zoomCamera(-0.6)" title="Yaqinlashtirish" class="p-1 sm:p-1.5 rounded-xl text-stone-700 hover:bg-stone-200/70 transition">
+                        <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="zoomCamera(0.6)" title="Uzoqlashtirish" class="p-1 sm:p-1.5 rounded-xl text-stone-700 hover:bg-stone-200/70 transition">
+                        <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Desktop quick tip -->
+                <div class="pointer-events-none hidden sm:flex absolute bottom-4 right-4 items-center gap-1.5 text-[11px] font-medium text-stone-500 bg-white/60 backdrop-blur px-2.5 py-1 rounded-lg">
+                    <i data-lucide="move" class="w-3 h-3"></i>
+                    Sichqoncha bilan aylantiring
+                </div>
+            </div>
+
+            <!-- Flat Design Strip Preview (Kompyuterda ko'rinadi) -->
+            <div class="hidden lg:flex bg-white rounded-2xl p-3 border border-stone-200/80 shadow-sm items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <canvas id="mini-preview-canvas" width="220" height="90" class="w-36 h-12 rounded-lg border border-stone-200 object-cover bg-stone-50 shrink-0"></canvas>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-stone-800 truncate">Chop etishga tayyor maket (2D)</p>
+                        <p class="text-[11px] text-stone-500">Barcha o'zgarishlar real vaqtda 3D bakalga tushadi</p>
+                    </div>
+                </div>
+                <button onclick="downloadPrintDesign()" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-semibold text-stone-800 transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Yuklab olish</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT / BOTTOM: CUSTOMIZATION STUDIO (Telefonda ekranning 55% qismi, tepasi yumaloq karta) -->
+        <section class="h-[55%] lg:h-auto lg:col-span-5 bg-white rounded-t-3xl lg:rounded-3xl -mt-3 lg:mt-0 relative z-10 shadow-[0_-10px_25px_rgba(0,0,0,0.08)] lg:shadow-sm lg:border lg:border-stone-200/80 flex flex-col overflow-hidden min-h-0">
+
+            <!-- Desktop Tabs (yuqorida) / Mobile Tabs (pastda - order-3) -->
+            <div class="order-3 lg:order-1 shrink-0 px-2 py-1.5 sm:p-2 bg-stone-50 border-t lg:border-t-0 lg:border-b border-stone-200/80 grid grid-cols-5 gap-1">
+                <button onclick="switchTab('mug')" id="tab-mug" class="tab-btn tab-active flex flex-col items-center justify-center py-1.5 sm:py-2 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold gap-0.5 sm:gap-1 transition">
+                    <i data-lucide="coffee" class="w-4 h-4"></i>
+                    <span>Bakal</span>
+                </button>
+                <button onclick="switchTab('pattern')" id="tab-pattern" class="tab-btn flex flex-col items-center justify-center py-1.5 sm:py-2 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold text-stone-600 hover:bg-stone-200/60 gap-0.5 sm:gap-1 transition">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Oboylar</span>
+                </button>
+                <button onclick="switchTab('upload')" id="tab-upload" class="tab-btn flex flex-col items-center justify-center py-1.5 sm:py-2 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold text-stone-600 hover:bg-stone-200/60 gap-0.5 sm:gap-1 transition">
+                    <i data-lucide="image-plus" class="w-4 h-4"></i>
+                    <span>Rasm</span>
+                </button>
+                <button onclick="switchTab('draw')" id="tab-draw" class="tab-btn flex flex-col items-center justify-center py-1.5 sm:py-2 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold text-stone-600 hover:bg-stone-200/60 gap-0.5 sm:gap-1 transition">
+                    <i data-lucide="brush" class="w-4 h-4"></i>
+                    <span>Chizish</span>
+                </button>
+                <button onclick="switchTab('text')" id="tab-text" class="tab-btn flex flex-col items-center justify-center py-1.5 sm:py-2 px-1 rounded-xl text-[10px] sm:text-[11px] font-bold text-stone-600 hover:bg-stone-200/60 gap-0.5 sm:gap-1 transition">
+                    <i data-lucide="type" class="w-4 h-4"></i>
+                    <span>Matn</span>
+                </button>
+            </div>
+
+            <!-- Scrollable Tab Content Area -->
+            <div class="order-1 lg:order-2 flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 lg:max-h-[520px] min-h-0">
+
+                <!-- 1. BAKAL TURI VA RANGLAR -->
+                <div id="panel-mug" class="tab-panel space-y-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-stone-900 mb-2.5">Bakal modelini tanlang</h3>
+                        <div id="mug-types-list" class="grid grid-cols-1 gap-2"></div>
+                    </div>
+
+                    <div class="pt-3 border-t border-stone-100 space-y-3.5">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-stone-700">Asosiy bakal rangi</label>
+                                <span id="base-color-label" class="text-[11px] font-mono text-stone-500 uppercase">#FFFFFF</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="setBaseColor('#FFFFFF')" class="w-8 h-8 rounded-full border-2 border-stone-300 shadow-sm hover:scale-110 transition" style="background:#FFFFFF" title="Oq"></button>
+                                <button onclick="setBaseColor('#1A1A1F')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#1A1A1F" title="Qora"></button>
+                                <button onclick="setBaseColor('#FCE7F3')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#FCE7F3" title="Och pushti"></button>
+                                <button onclick="setBaseColor('#DBEAFE')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#DBEAFE" title="Och ko'k"></button>
+                                <button onclick="setBaseColor('#FEF3C7')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#FEF3C7" title="Krem/Sariq"></button>
+                                <button onclick="setBaseColor('#D1FAE5')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#D1FAE5" title="Yalpiz"></button>
+                                <input type="color" id="base-color-picker" value="#FFFFFF" oninput="setBaseColor(this.value)" class="w-8 h-8 rounded-full cursor-pointer border-0 p-0 overflow-hidden bg-transparent">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-bold text-stone-700">Ichki qism va tutqich rangi</label>
+                                <span id="accent-color-label" class="text-[11px] font-mono text-stone-500 uppercase">#FFFFFF</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="setAccentColor('#FFFFFF')" class="w-8 h-8 rounded-full border-2 border-stone-300 shadow-sm hover:scale-110 transition" style="background:#FFFFFF"></button>
+                                <button onclick="setAccentColor('#1A1A1F')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#1A1A1F"></button>
+                                <button onclick="setAccentColor('#E15A34')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#E15A34"></button>
+                                <button onclick="setAccentColor('#2563EB')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#2563EB"></button>
+                                <button onclick="setAccentColor('#DC2626')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#DC2626"></button>
+                                <button onclick="setAccentColor('#10B981')" class="w-8 h-8 rounded-full border-2 border-stone-200 shadow-sm hover:scale-110 transition" style="background:#10B981"></button>
+                                <input type="color" id="accent-color-picker" value="#FFFFFF" oninput="setAccentColor(this.value)" class="w-8 h-8 rounded-full cursor-pointer border-0 p-0 overflow-hidden bg-transparent">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. TAYYOR OBOYLAR -->
+                <div id="panel-pattern" class="tab-panel hidden space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-stone-900">Tayyor oboylar</h3>
+                            <p class="text-[11px] text-stone-500">Istalgan dizaynni tanlab bakalga o'rang</p>
+                        </div>
+                        <button onclick="selectPattern('none')" class="text-xs font-semibold text-red-600 hover:underline">Tozalash</button>
+                    </div>
+                    <div id="patterns-grid" class="grid grid-cols-2 gap-2.5"></div>
+                </div>
+
+                <!-- 3. O'Z RASMINI YUKLASH -->
+                <div id="panel-upload" class="tab-panel hidden space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-stone-900">O'z rasmingizni yuklang</h3>
+                            <p class="text-[11px] text-stone-500">JPG, PNG yoki WebP</p>
+                        </div>
+                    </div>
+
+                    <label class="flex items-center justify-center gap-3 w-full py-4 border-2 border-dashed border-stone-300 hover:border-studio-accent rounded-2xl bg-stone-50 hover:bg-orange-50/40 cursor-pointer transition">
+                        <i data-lucide="upload-cloud" class="w-6 h-6 text-studio-accent"></i>
+                        <div class="text-left">
+                            <p class="text-xs font-bold text-stone-800">Rasm tanlash uchun bosing</p>
+                            <p class="text-[10px] text-stone-500">Galereyadan yoki kompyuterdan</p>
+                        </div>
+                        <input id="image-upload-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    </label>
+
+                    <div id="image-controls" class="hidden space-y-3 p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-stone-800">Rasm sozlamalari</span>
+                            <button onclick="removeUploadedImage()" class="text-xs font-semibold text-red-600 hover:underline flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> O'chirish
+                            </button>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                <span>Masshtab (Hajm)</span>
+                                <span id="img-scale-val">100%</span>
+                            </div>
+                            <input type="range" id="img-scale" min="0.2" max="2.5" step="0.05" value="1" oninput="updateImageTransform()" class="w-full">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                    <span>Gorizontal (X)</span>
+                                    <span id="img-x-val">0</span>
+                                </div>
+                                <input type="range" id="img-x" min="-500" max="500" step="5" value="0" oninput="updateImageTransform()" class="w-full">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                    <span>Vertikal (Y)</span>
+                                    <span id="img-y-val">0</span>
+                                </div>
+                                <input type="range" id="img-y" min="-250" max="250" step="5" value="0" oninput="updateImageTransform()" class="w-full">
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                <span>Burish burchagi</span>
+                                <span id="img-rot-val">0°</span>
+                            </div>
+                            <input type="range" id="img-rot" min="-180" max="180" step="1" value="0" oninput="updateImageTransform()" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. RASM CHIZISH -->
+                <div id="panel-draw" class="tab-panel hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-stone-900">Erkin rasm chizish</h3>
+                            <p class="text-[11px] text-stone-500">Darhol 3D bakalga tushadi</p>
+                        </div>
+                        <button onclick="clearDrawing()" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold transition flex items-center gap-1">
+                            <i data-lucide="eraser" class="w-3.5 h-3.5"></i> Tozalash
+                        </button>
+                    </div>
+
+                    <div class="rounded-2xl border-2 border-stone-200 overflow-hidden bg-white shadow-inner">
+                        <canvas id="drawing-pad" width="600" height="240" class="w-full h-36 sm:h-44 touch-none cursor-crosshair block" style="background-image: radial-gradient(#e5e3dc 1px, transparent 1px); background-size: 16px 16px;"></canvas>
+                    </div>
+
+                    <div class="space-y-2.5 p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-stone-700">Asbob:</span>
+                            <div class="flex items-center gap-1.5">
+                                <button id="tool-brush" onclick="setDrawTool('brush')" class="px-3 py-1.5 rounded-lg bg-stone-900 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Qalam
+                                </button>
+                                <button id="tool-eraser" onclick="setDrawTool('eraser')" class="px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-stone-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i> O'chirg'ich
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="setBrushColor('#1A1A1F')" class="w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-stone-300" style="background:#1A1A1F"></button>
+                            <button onclick="setBrushColor('#E15A34')" class="w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-stone-300" style="background:#E15A34"></button>
+                            <button onclick="setBrushColor('#2563EB')" class="w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-stone-300" style="background:#2563EB"></button>
+                            <button onclick="setBrushColor('#10B981')" class="w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-stone-300" style="background:#10B981"></button>
+                            <button onclick="setBrushColor('#F59E0B')" class="w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-stone-300" style="background:#F59E0B"></button>
+                            <button onclick="setBrushColor('#EC4899')" class="w-6 h-6 rounded-full border-2 border-white shadow ring-1 ring-stone-300" style="background:#EC4899"></button>
+                            <button onclick="setBrushColor('#FFFFFF')" class="w-6 h-6 rounded-full border-2 border-stone-300 shadow" style="background:#FFFFFF"></button>
+                            <input type="color" id="brush-color-picker" value="#E15A34" oninput="setBrushColor(this.value)" class="w-6 h-6 rounded-full cursor-pointer border-0 bg-transparent">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                <span>Chiziq qalinligi</span>
+                                <span id="brush-size-val">8px</span>
+                            </div>
+                            <input type="range" id="brush-size" min="2" max="40" value="8" oninput="updateBrushSize(this.value)" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. MATN QO'SHISH -->
+                <div id="panel-text" class="tab-panel hidden space-y-3.5">
+                    <div>
+                        <h3 class="text-sm font-bold text-stone-900">Matn qo'shish</h3>
+                        <p class="text-[11px] text-stone-500">Ism, tabrik yoki sevimli iborangizni yozing.</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <input type="text" id="custom-text-input" placeholder="Masalan: Eng yaxshi do'stga!" oninput="updateCustomText()" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-studio-accent focus:ring-2 focus:ring-orange-500/20 outline-none text-sm font-medium">
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-[11px] font-bold text-stone-600 block mb-1">Shrift turi</label>
+                                <select id="text-font" onchange="updateCustomText()" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs font-semibold bg-white outline-none">
+                                    <option value="'Plus Jakarta Sans', sans-serif">Zamonaviy (Sans)</option>
+                                    <option value="'Playfair Display', serif">Klassik (Serif)</option>
+                                    <option value="'Caveat', cursive">Qo'lyozma (Cursive)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-stone-600 block mb-1">Matn rangi</label>
+                                <div class="flex items-center gap-2 h-9">
+                                    <input type="color" id="text-color" value="#1A1A1F" oninput="updateCustomText()" class="w-9 h-8 rounded-lg cursor-pointer border border-stone-200 p-0.5 bg-white">
+                                    <button onclick="setTextPresetColor('#FFFFFF')" class="w-6 h-6 rounded-full border border-stone-300 bg-white"></button>
+                                    <button onclick="setTextPresetColor('#1A1A1F')" class="w-6 h-6 rounded-full bg-stone-900"></button>
+                                    <button onclick="setTextPresetColor('#E15A34')" class="w-6 h-6 rounded-full bg-studio-accent"></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5 p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
+                            <div>
+                                <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                    <span>Shrift o'lchami</span>
+                                    <span id="text-size-val">54px</span>
+                                </div>
+                                <input type="range" id="text-size" min="20" max="120" value="54" oninput="updateCustomText()" class="w-full">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                        <span>Gorizontal (X)</span>
+                                        <span id="text-x-val">0</span>
+                                    </div>
+                                    <input type="range" id="text-x" min="-450" max="450" value="0" oninput="updateCustomText()" class="w-full">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold text-stone-600 mb-1">
+                                        <span>Vertikal (Y)</span>
+                                        <span id="text-y-val">0</span>
+                                    </div>
+                                    <input type="range" id="text-y" min="-160" max="160" value="0" oninput="updateCustomText()" class="w-full">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer CTA inside Studio (Faqat kompyuterda ko'rinadi, telefonda Headerda "Buyurtma" bor) -->
+            <div class="hidden lg:flex order-3 p-4 bg-stone-50 border-t border-stone-200/80 items-center justify-between gap-3 shrink-0">
+                <div>
+                    <p class="text-[11px] text-stone-500 font-medium">Tanlangan bakal narxi</p>
+                    <p id="studio-price-display" class="text-base font-extrabold text-stone-900">45 000 so'm</p>
+                </div>
+                <button onclick="openOrderModal()" class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-studio-dark hover:bg-black text-white text-sm font-bold transition shadow-md active:scale-95">
+                    <span>Buyurtmaga o'tish</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- BUYURTMA BERISH MODAL -->
+    <div id="order-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-stone-200">
+            <div class="sticky top-0 bg-white/95 backdrop-blur px-6 py-4 border-b border-stone-100 flex items-center justify-between z-10">
+                <h2 class="text-lg font-extrabold text-stone-900">Buyurtmani rasmiylashtirish</h2>
+                <button onclick="closeOrderModal()" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="order-form" onsubmit="submitOrder(event)" class="p-6 space-y-5">
+                <div class="flex items-center gap-4 p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
+                    <img id="order-snapshot-preview" src="" alt="3D ko'rinish" class="w-20 h-20 rounded-xl object-cover bg-stone-200 border border-stone-200 shrink-0">
+                    <div class="flex-1 min-w-0">
+                        <p id="order-mug-title" class="text-sm font-bold text-stone-900 truncate">Klassik oq keramika</p>
+                        <p id="order-mug-desc" class="text-xs text-stone-500 mt-0.5">330 ml • Premium sublimatsiya bosma</p>
+                        <div class="flex items-center gap-3 mt-2">
+                            <span id="order-unit-price" class="text-xs font-bold text-studio-accent">45 000 so'm</span>
+                            <div class="flex items-center gap-2 ml-auto bg-white rounded-lg border border-stone-200 px-1 py-0.5">
+                                <button type="button" onclick="changeOrderQty(-1)" class="w-6 h-6 flex items-center justify-center rounded hover:bg-stone-100 font-bold text-sm">−</button>
+                                <span id="order-qty" class="text-xs font-bold w-5 text-center">1</span>
+                                <button type="button" onclick="changeOrderQty(1)" class="w-6 h-6 flex items-center justify-center rounded hover:bg-stone-100 font-bold text-sm">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Ismingiz *</label>
+                        <input type="text" id="cust-name" required placeholder="Masalan: Sardor Karimov" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-studio-accent focus:ring-2 focus:ring-orange-500/20 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Telefon raqamingiz *</label>
+                        <input type="tel" id="cust-phone" required placeholder="+998 90 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-studio-accent focus:ring-2 focus:ring-orange-500/20 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-stone-700 mb-1">Yetkazib berish manzili yoki izoh</label>
+                        <textarea id="cust-address" rows="2" placeholder="Shahar, tuman, ko'cha yoki qo'shimcha istaklar..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-studio-accent focus:ring-2 focus:ring-orange-500/20 outline-none text-sm resize-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-stone-100">
+                    <span class="text-sm font-semibold text-stone-600">Jami to'lov:</span>
+                    <span id="order-total-price" class="text-xl font-extrabold text-stone-900">45 000 so'm</span>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-studio-accent hover:bg-[#c94b28] text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition active:scale-[0.98] flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    <span>Buyurtmani tasdiqlash</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ORDER SUCCESS MODAL -->
+    <div id="success-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check" class="w-8 h-8"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-extrabold text-stone-900">Buyurtmangiz qabul qilindi!</h3>
+                <p class="text-xs text-stone-500 mt-1">Buyurtma raqami: <strong id="success-order-id" class="text-stone-900 font-mono">#BP-1001</strong></p>
+                <p class="text-xs text-stone-600 mt-2">Operatorimiz tez orada siz bilan bog'lanib, buyurtmani tasdiqlaydi va chop etishni boshlaydi.</p>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeSuccessModal()" class="flex-1 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition">Yopish</button>
+                <button onclick="closeSuccessModal(); openAdminModal();" class="flex-1 py-2.5 rounded-xl bg-studio-dark hover:bg-black text-white text-xs font-bold transition">Admin panelda ko'rish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL MODAL -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/60 backdrop-blur-sm">
+        <div class="bg-[#F6F5F2] rounded-3xl shadow-2xl max-w-6xl w-full h-[90vh] flex flex-col overflow-hidden border border-stone-200">
+            <div class="bg-white px-5 sm:px-6 py-4 border-b border-stone-200 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-studio-dark text-white flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900 leading-tight">Admin panel — Buyurtmalar</h2>
+                        <p class="text-[11px] text-stone-500">Chop etish uchun maketlarni yuklab oling va holatni boshqaring</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminModal()" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="px-5 sm:px-6 py-4 bg-white border-b border-stone-200/80 space-y-4 shrink-0">
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="admin-stats"></div>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-1.5" id="admin-filters">
+                        <button onclick="setAdminFilter('all')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-studio-dark text-white">Barchasi</button>
+                        <button onclick="setAdminFilter('Yangi')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200">Yangi</button>
+                        <button onclick="setAdminFilter('Chop etilmoqda')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200">Chop etilmoqda</button>
+                        <button onclick="setAdminFilter('Tayyor')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200">Tayyor</button>
+                        <button onclick="setAdminFilter('Topshirildi')" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200">Topshirildi</button>
+                    </div>
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="admin-search" oninput="renderAdminOrders()" placeholder="Ism, telefon yoki ID..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-stone-200 text-xs outline-none focus:border-studio-accent">
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-orders-list" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-studio-dark text-white text-xs font-semibold shadow-xl">
+        <i data-lucide="info" class="w-4 h-4 text-studio-accent"></i>
+        <span id="toast-message">Xabar</span>
+    </div>
+
+    <!-- HIDDEN MASTER TEXTURE CANVAS -->
+    <canvas id="master-texture-canvas" width="1024" height="440" class="hidden"></canvas>
+
+    <!-- Asosiy JavaScript -->
+    <script src="app.js"></script>
 </body>
 </html>
